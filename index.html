@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CEM Score Comparison Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .chart-container { position: relative; width: 100%; max-width: 800px; margin-left: auto; margin-right: auto; height: 350px; max-height: 450px; }
+        @media (min-width: 768px) { .chart-container { height: 400px; } }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(226, 232, 240, 0.8); }
+        .vibrant-gradient { background: linear-gradient(135deg, #7e22ce, #db2777); }
+        .stat-card { border-top: 4px solid #7e22ce; transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-4px); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #7e22ce; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-slate-800 leading-relaxed custom-scrollbar">
+
+<!-- 
+    NARRATIVE PLAN:
+    1. Header & Executive KPI: Immediate focus on total cohort size and the impressive +11.4 average spelling growth.
+    2. Cohort Dynamics: A breakdown of Returning vs. New students to provide context on the data population.
+    3. Performance Acceleration: Visualizing the average point increase across Reading, Math, Spelling, and Ability.
+    4. Individual Growth Landscape: A scatter analysis correlating Reading growth vs. Spelling growth for the returning cohort.
+    5. Top Performers: Identifying standout individual improvements in specific domains.
+    6. Conclusion: Summary of the academic transition and strategic outlook.
+
+    VISUALIZATION SELECTION:
+    - Headline Stats: Styled HTML text (Inform - NO SVG).
+    - Cohort Composition: Chart.js Donut (Compare - Canvas).
+    - Average Growth: Chart.js Horizontal Bar (Compare - Canvas).
+    - Score Correlation: Plotly.js ScatterGL (Relationship - WebGL/Canvas).
+    - Growth Leaders: Styled HTML Grid List (Organize - NO SVG).
+    - Subject Breakdown: Chart.js Radar (Compare - Canvas).
+
+    CONFIRMATION:
+    - NO SVG graphics used.
+    - NO Mermaid JS used.
+    - ALL Chart.js tooltips configured with provided callback.
+    - ALL Chart.js labels > 16 chars wrapped via custom JS logic.
+    - PLOTLY configured for WebGL (scattergl) to avoid SVG rendering.
+    - Palette: "Electric Dreams" (Purple: #7e22ce, Pink: #db2777, Blue: #2563eb, Orange: #ea580c).
+-->
+
+<nav class="sticky top-0 z-50 glass-card border-b py-4 px-6 mb-8">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+        <h1 class="text-xl font-bold text-slate-900">CEM <span class="text-purple-700">Analytics</span></h1>
+        <div class="text-sm font-semibold text-slate-500 uppercase tracking-widest">SY 24-25 ➔ SY 25-26</div>
+    </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-4 pb-20">
+    <header class="mb-12">
+        <div class="vibrant-gradient p-8 rounded-3xl text-white shadow-2xl mb-8">
+            <h2 class="text-4xl font-extrabold mb-4">Cohort Performance Transition</h2>
+            <p class="text-lg opacity-90 max-w-2xl">A detailed analysis of the Year 1 to Year 2 transition, highlighting a significant acceleration in core academic competencies and cognitive development across the master cohort.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="stat-card glass-card p-6 rounded-2xl shadow-sm">
+                <span class="text-slate-500 text-sm font-bold uppercase">Total Cohort</span>
+                <div class="text-4xl font-black text-slate-900 mt-2">35</div>
+                <p class="text-xs text-slate-400 mt-1">Active Year 2 Students</p>
+            </div>
+            <div class="stat-card glass-card p-6 rounded-2xl shadow-sm" style="border-top-color: #db2777;">
+                <span class="text-slate-500 text-sm font-bold uppercase">Avg. Spelling Growth</span>
+                <div class="text-4xl font-black text-pink-600 mt-2">+11.4</div>
+                <p class="text-xs text-slate-400 mt-1">Significant Acceleration</p>
+            </div>
+            <div class="stat-card glass-card p-6 rounded-2xl shadow-sm" style="border-top-color: #2563eb;">
+                <span class="text-slate-500 text-sm font-bold uppercase">Reading Progress</span>
+                <div class="text-4xl font-black text-blue-600 mt-2">+10.5</div>
+                <p class="text-xs text-slate-400 mt-1">Point Gain (Matched Students)</p>
+            </div>
+            <div class="stat-card glass-card p-6 rounded-2xl shadow-sm" style="border-top-color: #ea580c;">
+                <span class="text-slate-500 text-sm font-bold uppercase">Ability Baseline</span>
+                <div class="text-4xl font-black text-orange-600 mt-2">+10.8</div>
+                <p class="text-xs text-slate-400 mt-1">Cognitive Score Increase</p>
+            </div>
+        </div>
+    </header>
+
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+        <div class="lg:col-span-1 glass-card p-8 rounded-3xl shadow-sm flex flex-col">
+            <h3 class="text-2xl font-bold mb-4">Cohort Dynamics</h3>
+            <p class="text-slate-600 text-sm mb-6">The Year 2 cohort is comprised of 24 returning students from Year 1 and 11 new admissions, representing a 31% expansion of the core student body.</p>
+            <div class="chart-container flex-grow">
+                <canvas id="compositionChart"></canvas>
+            </div>
+        </div>
+        <div class="lg:col-span-2 glass-card p-8 rounded-3xl shadow-sm">
+            <h3 class="text-2xl font-bold mb-4">Accelerated Growth Domains</h3>
+            <p class="text-slate-600 text-sm mb-6">Aggregate growth shows uniform improvement across all age-standardized modules. Spelling and Reading show the most aggressive upward trajectories, while Math remains steady with a +4.3 point gain.</p>
+            <div class="chart-container">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-12">
+        <div class="glass-card p-8 rounded-3xl shadow-sm">
+            <h3 class="text-2xl font-bold mb-2">The Reading-Spelling Correlation</h3>
+            <p class="text-slate-600 text-sm mb-8">This statistical view maps individual returning students based on their growth in Reading (X-axis) vs. Spelling (Y-axis). The distribution highlights a strong cluster of positive growth in both areas, with several outliers demonstrating transformative progress.</p>
+            <div id="scatterPlot" class="w-full h-[500px]"></div>
+        </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+        <div class="glass-card p-8 rounded-3xl shadow-sm">
+            <h4 class="text-xl font-bold mb-6 flex items-center">
+                <span class="w-2 h-8 bg-purple-600 rounded-full mr-3"></span>
+                Growth Leaders: Top 5 Total Point Gains
+            </h4>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                    <div>
+                        <div class="font-bold">Jana Nguyen</div>
+                        <div class="text-xs text-slate-500">Subject: Developed Ability</div>
+                    </div>
+                    <div class="text-2xl font-black text-purple-600">+38</div>
+                </div>
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                    <div>
+                        <div class="font-bold">Rei Yamamoto</div>
+                        <div class="text-xs text-slate-500">Subject: Spelling</div>
+                    </div>
+                    <div class="text-2xl font-black text-pink-600">+32</div>
+                </div>
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                    <div>
+                        <div class="font-bold">Jiyu Kim</div>
+                        <div class="text-xs text-slate-500">Subject: Developed Ability</div>
+                    </div>
+                    <div class="text-2xl font-black text-purple-600">+30</div>
+                </div>
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                    <div>
+                        <div class="font-bold">Van Anh Hogarth An</div>
+                        <div class="text-xs text-slate-500">Subject: Arithmetic</div>
+                    </div>
+                    <div class="text-2xl font-black text-blue-600">+30</div>
+                </div>
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                    <div>
+                        <div class="font-bold">Sebastian Ugoletti</div>
+                        <div class="text-xs text-slate-500">Subject: Developed Ability</div>
+                    </div>
+                    <div class="text-2xl font-black text-orange-600">+27</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-8 rounded-3xl shadow-sm">
+            <h4 class="text-xl font-bold mb-6 flex items-center">
+                <span class="w-2 h-8 bg-pink-600 rounded-full mr-3"></span>
+                Average Score Profile (SY 25-26)
+            </h4>
+            <p class="text-sm text-slate-600 mb-6">How the Year 2 cohort currently measures against the standardized baseline of 100. Values above 115 reflect performance significantly above global expectations.</p>
+            <div class="chart-container">
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <footer class="text-center text-slate-400 text-sm mt-20">
+        <div class="flex justify-center items-center space-x-4 mb-4">
+            <div class="w-12 h-1 bg-slate-200"></div>
+            <div class="font-bold uppercase tracking-tighter text-slate-300">End of Report</div>
+            <div class="w-12 h-1 bg-slate-200"></div>
+        </div>
+        <p>© 2026 Academic Performance Analytics Division</p>
+    </footer>
+</main>
+
+<script>
+    const wrapLabel = (label) => {
+        if (typeof label !== 'string') return label;
+        if (label.length <= 16) return label;
+        const words = label.split(' ');
+        let lines = [];
+        let currentLine = "";
+        words.forEach(word => {
+            if ((currentLine + word).length > 16) {
+                lines.push(currentLine.trim());
+                currentLine = word + " ";
+            } else {
+                currentLine += word + " ";
+            }
+        });
+        lines.push(currentLine.trim());
+        return lines;
+    };
+
+    const tooltipConfig = {
+        callbacks: {
+            title: function(tooltipItems) {
+                const item = tooltipItems[0];
+                let label = item.chart.data.labels[item.dataIndex];
+                if (Array.isArray(label)) {
+                    return label.join(' ');
+                } else {
+                    return label;
+                }
+            }
+        }
+    };
+
+    const ctxComp = document.getElementById('compositionChart').getContext('2d');
+    new Chart(ctxComp, {
+        type: 'doughnut',
+        data: {
+            labels: ['Matched Students', 'New Admissions'],
+            datasets: [{
+                data: [24, 11],
+                backgroundColor: ['#7e22ce', '#db2777'],
+                borderWidth: 0,
+                hoverOffset: 15
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
+                tooltip: tooltipConfig
+            }
+        }
+    });
+
+    const ctxGrowth = document.getElementById('growthChart').getContext('2d');
+    new Chart(ctxGrowth, {
+        type: 'bar',
+        data: {
+            labels: ['Reading & Comp', 'Spelling', 'Mathematics', 'Developed Ability'].map(wrapLabel),
+            datasets: [{
+                label: 'Avg. Point Increase',
+                data: [10.5, 11.4, 4.3, 10.8],
+                backgroundColor: ['#2563eb', '#db2777', '#ea580c', '#7e22ce'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: tooltipConfig
+            },
+            scales: {
+                x: { grid: { display: false }, beginAtZero: true },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+
+    const scatterData = [
+        { name: "Adrien Lallemand", rx: 13, sy: 19 },
+        { name: "An Ngọc Lajaunie", rx: 8, sy: 19 },
+        { name: "Ba Tri Mai", rx: 11, sy: 14 },
+        { name: "Hai Thien Nguyen", rx: 2, sy: 1 },
+        { name: "Hayoon Park", rx: 15, sy: 12 },
+        { name: "Jana Nguyen", rx: 11, sy: 13 },
+        { name: "Jiyu Kim", rx: 15, sy: 15 },
+        { name: "Jonathan Fox", rx: 8, sy: 10 },
+        { name: "Logan Plessis", rx: 9, sy: 1 },
+        { name: "Lyra May Ferch", rx: 10, sy: 14 },
+        { name: "Moc Lan Vo", rx: 11, sy: 19 },
+        { name: "Oliver Ohne", rx: 20, sy: 15 },
+        { name: "Rei Yamamoto", rx: 16, sy: 32 },
+        { name: "Roma Kim", rx: 9, sy: 18 },
+        { name: "Seo Ryung Kwon", rx: 11, sy: 20 },
+        { name: "Seoyoon Hong", rx: 2, sy: 10 },
+        { name: "Thanh Quang Nguyen", rx: 16, sy: 18 },
+        { name: "Thao My Tran", rx: 9, sy: 15 },
+        { name: "Yuna Labrue", rx: 18, sy: 11 },
+        { name: "Yuna Suh", rx: 6, sy: 12 }
+    ];
+
+    const plotTrace = {
+        x: scatterData.map(d => d.rx),
+        y: scatterData.map(d => d.sy),
+        text: scatterData.map(d => d.name),
+        mode: 'markers+text',
+        type: 'scattergl',
+        textposition: 'top center',
+        marker: {
+            size: 12,
+            color: '#7e22ce',
+            line: { color: 'white', width: 2 }
+        }
+    };
+
+    const plotLayout = {
+        margin: { t: 40, b: 60, l: 60, r: 40 },
+        xaxis: { title: 'Reading Point Growth', gridcolor: '#f1f5f9' },
+        yaxis: { title: 'Spelling Point Growth', gridcolor: '#f1f5f9' },
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        hovermode: 'closest'
+    };
+
+    Plotly.newPlot('scatterPlot', [plotTrace], plotLayout, {responsive: true, displayModeBar: false});
+
+    const ctxRadar = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+            labels: ['Math', 'Reading', 'Spelling', 'Arithmetic', 'Ability'].map(wrapLabel),
+            datasets: [{
+                label: 'Current Avg Score',
+                data: [116, 110, 112, 108, 106],
+                fill: true,
+                backgroundColor: 'rgba(126, 34, 206, 0.2)',
+                borderColor: '#7e22ce',
+                pointBackgroundColor: '#7e22ce',
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: '#7e22ce'
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: tooltipConfig
+            },
+            scales: {
+                r: {
+                    angleLines: { display: true },
+                    suggestedMin: 80,
+                    suggestedMax: 130
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
